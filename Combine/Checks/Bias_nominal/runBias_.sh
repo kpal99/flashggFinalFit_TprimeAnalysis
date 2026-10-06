@@ -142,3 +142,6 @@ do
         --subDir $YEAR/$TPRIMEPROC/Leptonic_mu"$mu" \
         2>&1 > BiasPlots/$YEAR/$TPRIMEPROC/output_Leptonic_mu"$mu".log
 done
+
+python3 plotBias.py --dir BiasPlots/$YEAR/$TPRIMEPROC/ --channel Hadronic
+python3 plotBias.py --dir BiasPlots/$YEAR/$TPRIMEPROC/ --channel Leptonic
