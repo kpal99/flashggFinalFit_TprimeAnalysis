@@ -60,7 +60,7 @@ def plot_pulls(data, channel, out_dir):
     ax.axhline(0, color='black', linestyle='--', linewidth=1.5, alpha=0.7) # Center line
 
     # Add grid
-    ax.grid(True, which='both', axis='both', alpha=0.7) # Grid lines[cite: 1]
+    ax.grid(True, which='major', axis='both', alpha=0.7) # Grid lines
 
     # Plot each polynomial's data without error bars
     for poly_name, mu_dict in data.items():
