@@ -52,6 +52,7 @@ sed -i '/pdfindex_Hadronic/d' ../../Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Lepton
 echo -e "\n==> Creating directory..."
 mkdir -pv Datacard/"$TPRIMEPROC"_"$YEAR"_Hadronic/
 mkdir -pv Datacard/"$TPRIMEPROC"_"$YEAR"_Leptonic/
+mkdir -pv BiasPlots/$YEAR/$TPRIMEPROC/
 
 echo -e "\n==> Converting text datacard to workspace..."
 text2workspace.py \
@@ -80,7 +81,6 @@ text2workspace.py \
     --physics-option map=".*/ttH.*:1" \
     --physics-option map=".*/qqH.*:1" > /dev/null
 
-mkdir -pv BiasPlots/$YEAR/$TPRIMEPROC
 for mu in {0..10}
 do
     echo -e "\n==> Bias study for mu = $mu...\n"
