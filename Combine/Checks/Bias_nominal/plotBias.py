@@ -95,7 +95,7 @@ def plot_pulls(data, channel, out_dir):
     patch10 = mpatches.Patch(color='olivedrab', alpha=0.7, label=r'$\pm 10\%$')
     handles.extend([patch20, patch10])
 
-    ax.legend(handles=handles, loc="upper right", ncol=2, fontsize=14, frameon=True, framealpha=0.9)
+    ax.legend(handles=handles, loc="upper right", ncol=4, fontsize=18, frameon=False)
     energy_val = 13
     if "22plus23" in out_dir or "Run3" in out_dir:
         energy_val = 13.6
