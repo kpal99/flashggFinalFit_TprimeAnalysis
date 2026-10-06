@@ -55,9 +55,9 @@ def plot_pulls(data, channel, out_dir):
     fig, ax = plt.subplots(figsize=(10, 8))
 
     # Draw reference shading bands and horizontal line scaled for percentages
-    ax.axhspan(-20, 20, color='navajowhite', alpha=0.8) # 20% band[cite: 1]
-    ax.axhspan(-10, 10, color='olivedrab', alpha=0.7)  # 10% band[cite: 1]
-    ax.axhline(0, color='black', linestyle='--', linewidth=1.5, alpha=0.7) # Center line[cite: 1]
+    ax.axhspan(-20, 20, color='navajowhite', alpha=0.8) # 20% band
+    ax.axhspan(-10, 10, color='olivedrab', alpha=0.7)  # 10% band
+    ax.axhline(0, color='black', linestyle='--', linewidth=1.5, alpha=0.7) # Center line
 
     # Add grid
     ax.grid(True, which='both', axis='both', alpha=0.7) # Grid lines[cite: 1]
@@ -81,10 +81,10 @@ def plot_pulls(data, channel, out_dir):
         )
 
     # Styling and Labels
-    ax.set_xlabel("Expected signal strength $\mu$") # X-axis label[cite: 1]
-    ax.set_ylabel("Bias (mean pull) [%]") # Y-axis label updated with [%]
+    ax.set_xlabel("Expected signal strength $\mu$") # X-axis label
+    ax.set_ylabel("Bias (mean pull) [%]") # Y-axis label
 
-    # Define custom legend handles to include the shaded regions[cite: 1]
+    # Define custom legend handles to include the shaded regions
     handles, labels = ax.get_legend_handles_labels()
     patch20 = mpatches.Patch(color='navajowhite', alpha=0.8, label=r'$\pm 20\%$')
     patch10 = mpatches.Patch(color='olivedrab', alpha=0.7, label=r'$\pm 10\%$')
@@ -95,8 +95,6 @@ def plot_pulls(data, channel, out_dir):
     if "22plus23" in out_dir or "Run3" in out_dir:
         energy_val = 13.6
     hep.cms.label("Preliminary", data=True, com=energy_val, loc=0, ax=ax)
-
-
 
     # Save outputs
     png_path = os.path.join(out_dir, f"{channel}_pull.png")
