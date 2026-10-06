@@ -138,6 +138,4 @@ signal_shape_systematics = [
                 {'name':'ScaleZmmg','title':'ScaleZmmg','type':'signal_shape','mode':'scalesCorr','mean':'0.0','sigma':'2.0'},
                 {'name':'PhotonIDMVAShape','title':'PhotonIDMVAShape','type':'signal_shape','mode':'scalesCorr','mean':'0.0','sigma':'2.0'},
                 {'name':'Smearing','title':'Smearing','type':'signal_shape','mode':'smears','mean':'0.0','sigma':'1.0'},
-                {'name':'Material','title':'Material','type':'signal_shape','mode':'scalesCorr','mean':'0.0','sigma':'1.0'},
-                {'name':'FNUF','title':'FNUF','type':'signal_shape','mode':'scalesCorr','mean':'0.0','sigma':'1.0'}
 ]

@@ -19,7 +19,7 @@ signalScriptCfg = {
   #Photon shape systematics
 #  'scales':'HighR9EB,HighR9EE,LowR9EB,LowR9EE,Gain1EB,Gain6EB', # separate nuisance per year
   'scales':'ScaleZee,ScaleZmmg',
-  'scalesCorr':'Material,FNUF,PhotonIDMVAShape', # correlated across years
+  'scalesCorr':'PhotonIDMVAShape', # correlated across years
   'scalesGlobal':'', # affect all processes equally, correlated across years
   'smears':'Smearing',
   #'systematics':['ElectronScale', 'ElectronSmearing', 'FNUF', 'JecSystTotal', 'JerSyst', 'Material', 'MuonResolution', 'MuonScale', 'PhotonIDMVASahpe', 'ScaleZee', 'ScaleZmmg', 'Smearing'],
