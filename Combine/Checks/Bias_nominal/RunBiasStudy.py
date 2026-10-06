@@ -93,6 +93,7 @@ if opts.plots:
     for ipdf,pdfName in indexNameMap.items():
         name = shortName(pdfName)
         tfile = r.TFile(fitName(name,subDir=opts.subDir))
+        print('\n==> Processing and fitting pulls for: %s' % name, flush=True)
         tree = tfile.Get('limit')
         pullHist = r.TH1F('pullsForTruth_%s'%name, 'Pull distribution using the envelope to fit %s'%name, 80, -4., 4.)
         pullHist.GetXaxis().SetTitle('Pull')
