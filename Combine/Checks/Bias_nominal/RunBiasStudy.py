@@ -57,7 +57,7 @@ for ipdf in range(multipdf.getNumPdfs()):
     indexNameMap[ipdf] = multipdf.getPdf(ipdf).GetName()
 
 if opts.toys:
-    if not path.isdir(f'BiasToysn/{opts.subDir}'): system(f'mkdir -p BiasToys/{opts.subDir}')
+    if not path.isdir(f'BiasToys/{opts.subDir}'): system(f'mkdir -p BiasToys/{opts.subDir}')
     toyCmdBase = 'combine -m %.4f -d %s -M GenerateOnly --expectSignal %.4f -s %g --saveToys %s '%(opts.mH, opts.datacard, opts.expectSignal, opts.seed, opts.combineOptions)
     for ipdf,pdfName in indexNameMap.items():
         name = shortName(pdfName)
