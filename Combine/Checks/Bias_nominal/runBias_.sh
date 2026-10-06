@@ -83,62 +83,62 @@ text2workspace.py \
 mkdir -pv BiasPlots/$YEAR/$TPRIMEPROC
 for mu in {0..10}
 do
-echo -e "\n==> Bias study for mu = $mu...\n"
-echo -e "\n==> Running bias study (toys)..."
-python3 RunBiasStudy.py \
-    --split 1000 \
-    --datacard Datacard/"$TPRIMEPROC"_"$YEAR"_Hadronic/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Hadronic.root \
-    --toys \
-    --nToys $NTOYS \
-    --seed $SEED \
-    --expectSignal $mu \
-    --subDir $YEAR/$TPRIMEPROC/Hadronic_mu"$mu" > /dev/null
-python3 RunBiasStudy.py \
-    --split 1000 \
-    --datacard Datacard/"$TPRIMEPROC"_"$YEAR"_Leptonic/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Leptonic.root \
-    --toys \
-    --nToys $NTOYS \
-    --expectSignal $mu \
-    --subDir $YEAR/$TPRIMEPROC/Leptonic_mu"$mu" > /dev/null
+    echo -e "\n==> Bias study for mu = $mu...\n"
+    echo -e "\n==> Running bias study (toys)..."
+    python3 RunBiasStudy.py \
+        --split 1000 \
+        --datacard Datacard/"$TPRIMEPROC"_"$YEAR"_Hadronic/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Hadronic.root \
+        --toys \
+        --nToys $NTOYS \
+        --seed $SEED \
+        --expectSignal $mu \
+        --subDir $YEAR/$TPRIMEPROC/Hadronic_mu"$mu" > /dev/null
+    python3 RunBiasStudy.py \
+        --split 1000 \
+        --datacard Datacard/"$TPRIMEPROC"_"$YEAR"_Leptonic/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Leptonic.root \
+        --toys \
+        --nToys $NTOYS \
+        --expectSignal $mu \
+        --subDir $YEAR/$TPRIMEPROC/Leptonic_mu"$mu" > /dev/null
 
-echo -e "\n==> Running bias study (fits)..."
-python3 RunBiasStudy.py \
-    --split 1000 \
-    --datacard Datacard/"$TPRIMEPROC"_"$YEAR"_Hadronic/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Hadronic.root \
-    --fits \
-    --nToys $NTOYS \
-    --seed $SEED \
-    --expectSignal $mu \
-    --subDir $YEAR/$TPRIMEPROC/Hadronic_mu"$mu" \
-    --combineOptions "--cminDefaultMinimizerStrategy 0 --X-rtd MINIMIZER_freezeDisassociatedParams --X-rtd MINIMIZER_multiMin_hideConstants --X-rtd MINIMIZER_multiMin_maskConstraints --X-rtd MINIMIZER_multiMin_maskChannels=2 --freezeParameters MH" > /dev/null
+    echo -e "\n==> Running bias study (fits)..."
+    python3 RunBiasStudy.py \
+        --split 1000 \
+        --datacard Datacard/"$TPRIMEPROC"_"$YEAR"_Hadronic/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Hadronic.root \
+        --fits \
+        --nToys $NTOYS \
+        --seed $SEED \
+        --expectSignal $mu \
+        --subDir $YEAR/$TPRIMEPROC/Hadronic_mu"$mu" \
+        --combineOptions "--cminDefaultMinimizerStrategy 0 --X-rtd MINIMIZER_freezeDisassociatedParams --X-rtd MINIMIZER_multiMin_hideConstants --X-rtd MINIMIZER_multiMin_maskConstraints --X-rtd MINIMIZER_multiMin_maskChannels=2 --freezeParameters MH" > /dev/null
 
-python3 RunBiasStudy.py \
-    --split 1000 \
-    --datacard Datacard/"$TPRIMEPROC"_"$YEAR"_Leptonic/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Leptonic.root \
-    --fits \
-    --nToys $NTOYS \
-    --expectSignal $mu \
-    --subDir $YEAR/$TPRIMEPROC/Leptonic_mu"$mu" \
-    --combineOptions "--cminDefaultMinimizerStrategy 0 --X-rtd MINIMIZER_freezeDisassociatedParams --X-rtd MINIMIZER_multiMin_hideConstants --X-rtd MINIMIZER_multiMin_maskConstraints --X-rtd MINIMIZER_multiMin_maskChannels=2 --freezeParameters MH" > /dev/null
+    python3 RunBiasStudy.py \
+        --split 1000 \
+        --datacard Datacard/"$TPRIMEPROC"_"$YEAR"_Leptonic/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Leptonic.root \
+        --fits \
+        --nToys $NTOYS \
+        --expectSignal $mu \
+        --subDir $YEAR/$TPRIMEPROC/Leptonic_mu"$mu" \
+        --combineOptions "--cminDefaultMinimizerStrategy 0 --X-rtd MINIMIZER_freezeDisassociatedParams --X-rtd MINIMIZER_multiMin_hideConstants --X-rtd MINIMIZER_multiMin_maskConstraints --X-rtd MINIMIZER_multiMin_maskChannels=2 --freezeParameters MH" > /dev/null
 
-echo -e "\n==> Running bias study (plots)..."
-python3 RunBiasStudy.py \
-    --split 1000 \
-    --datacard Datacard/"$TPRIMEPROC"_"$YEAR"_Hadronic/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Hadronic.root \
-    --plots \
-    --nToys $NTOYS \
-    --gaussianFit \
-    --expectSignal $mu \
-    --subDir $YEAR/$TPRIMEPROC/Hadronic_mu"$mu" \
-    2>&1 > BiasPlots/$YEAR/$TPRIMEPROC/output_Hadronic_mu"$mu".log
+    echo -e "\n==> Running bias study (plots)..."
+    python3 RunBiasStudy.py \
+        --split 1000 \
+        --datacard Datacard/"$TPRIMEPROC"_"$YEAR"_Hadronic/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Hadronic.root \
+        --plots \
+        --nToys $NTOYS \
+        --gaussianFit \
+        --expectSignal $mu \
+        --subDir $YEAR/$TPRIMEPROC/Hadronic_mu"$mu" \
+        2>&1 > BiasPlots/$YEAR/$TPRIMEPROC/output_Hadronic_mu"$mu".log
 
-python3 RunBiasStudy.py \
-    --split 1000 \
-    --datacard Datacard/"$TPRIMEPROC"_"$YEAR"_Leptonic/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Leptonic.root \
-    --plots \
-    --nToys $NTOYS \
-    --gaussianFit \
-    --expectSignal $mu \
-    --subDir $YEAR/$TPRIMEPROC/Leptonic_mu"$mu" \
-    2>&1 > BiasPlots/$YEAR/$TPRIMEPROC/output_Leptonic_mu"$mu".log
+    python3 RunBiasStudy.py \
+        --split 1000 \
+        --datacard Datacard/"$TPRIMEPROC"_"$YEAR"_Leptonic/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Leptonic.root \
+        --plots \
+        --nToys $NTOYS \
+        --gaussianFit \
+        --expectSignal $mu \
+        --subDir $YEAR/$TPRIMEPROC/Leptonic_mu"$mu" \
+        2>&1 > BiasPlots/$YEAR/$TPRIMEPROC/output_Leptonic_mu"$mu".log
 done
