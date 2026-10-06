@@ -63,6 +63,7 @@ def plot_pulls(data, channel, out_dir):
     ax.grid(True, which='major', axis='both', alpha=0.7) # Grid lines
 
     # Plot each polynomial's data without error bars
+    max_y = 0.0
     for poly_name, mu_dict in data.items():
         if not mu_dict:
             continue # Skip if fit completely failed for all mu
@@ -71,14 +72,18 @@ def plot_pulls(data, channel, out_dir):
         sorted_mu = sorted(mu_dict.keys())
         mu_vals = sorted_mu
 
-        # Apply fractional to percentage transformation: (Mean - 1) * 100
+        # Apply fractional to percentage transformation: Mean * 100
         mean_vals = [mu_dict[m][0] * 100 for m in sorted_mu]
+        max_y = max(30, max(mean_vals))
 
         ax.plot(
             mu_vals, mean_vals,
             label=poly_name, marker='o', markersize=6,
             linewidth=2, linestyle='-'
         )
+
+    # Set y-axis limits based on the maximum plotted value
+    ax.set_ylim(top=max(30, max_y))
 
     # Styling and Labels
     ax.set_xlabel("Expected signal strength $\mu$") # X-axis label
