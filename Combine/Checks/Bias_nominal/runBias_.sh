@@ -31,32 +31,48 @@ elif [[ $YEAR == "22plus23" ]]; then
     SEED=$SEED"3"
 fi
 
-cd $(dirname "$0")
+# ---- Original location ----
+ORIGPWD=$PWD
+SCRIPTDIR=$(cd "$(dirname "$0")" && pwd)
+DCDIR=$(cd "$SCRIPTDIR/../.." && pwd)
+OUTDIR="$SCRIPTDIR/$YEAR/BiasPlots/$TPRIMEPROC"
+mkdir -pv $OUTDIR
 
+# ---- Scratch location ----
+WORKDIR=/tmp/kpal/$YEAR/$TPRIMEPROC
+mkdir -pv "$WORKDIR"
+
+echo -e "\n==> Copying scripts to $WORKDIR..."
+cp -v "$SCRIPTDIR"/runBias_.sh "$SCRIPTDIR"/*.py "$WORKDIR"/
+
+# setup.sh is sourced from the original PWD
 source ../../../setup.sh
+
+cd "$WORKDIR" || exit 1
 
 echo "==> Running combineCards..."
 combineCards.py \
-    ../../Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst.txt \
+    "$DCDIR"/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst.txt \
     --include-channel Hadronic \
-    > ../../Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Hadronic.txt
+    > Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Hadronic.txt
 combineCards.py \
-    ../../Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst.txt \
+    "$DCDIR"/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst.txt \
     --include-channel Leptonic \
-    > ../../Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Leptonic.txt
+    > Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Leptonic.txt
 
 echo -e "\n==> Cleaning datacard with sed..."
-sed -i '/pdfindex_Leptonic/d' ../../Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Hadronic.txt
-sed -i '/pdfindex_Hadronic/d' ../../Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Leptonic.txt
+sed -i '/pdfindex_Leptonic/d' Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Hadronic.txt
+sed -i '/pdfindex_Hadronic/d' Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Leptonic.txt
 
 echo -e "\n==> Creating directory..."
 mkdir -pv Datacard/"$TPRIMEPROC"_"$YEAR"_Hadronic/
 mkdir -pv Datacard/"$TPRIMEPROC"_"$YEAR"_Leptonic/
 mkdir -pv BiasPlots/$YEAR/$TPRIMEPROC/
 
+
 echo -e "\n==> Converting text datacard to workspace..."
 text2workspace.py \
-    ../../Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Hadronic.txt \
+    Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Hadronic.txt \
     --out Datacard/"$TPRIMEPROC"_"$YEAR"_Hadronic/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Hadronic.root \
     --mass 125 \
     higgsMassRange=122,128 \
@@ -69,7 +85,7 @@ text2workspace.py \
     --physics-option map=".*/qqH.*:1" > /dev/null
 
 text2workspace.py \
-    ../../Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Leptonic.txt \
+    Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Leptonic.txt \
     --out Datacard/"$TPRIMEPROC"_"$YEAR"_Leptonic/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Leptonic.root \
     --mass 125 \
     higgsMassRange=122,128 \
@@ -98,6 +114,7 @@ do
         --datacard Datacard/"$TPRIMEPROC"_"$YEAR"_Leptonic/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Leptonic.root \
         --toys \
         --nToys $NTOYS \
+        --seed $SEED \
         --expectSignal $mu \
         --subDir $YEAR/$TPRIMEPROC/Leptonic_mu"$mu" > /dev/null
 
@@ -117,6 +134,7 @@ do
         --datacard Datacard/"$TPRIMEPROC"_"$YEAR"_Leptonic/Datacard_"$TPRIMEPROC"_"$YEAR"_woSyst_Leptonic.root \
         --fits \
         --nToys $NTOYS \
+        --seed $SEED \
         --expectSignal $mu \
         --subDir $YEAR/$TPRIMEPROC/Leptonic_mu"$mu" \
         --combineOptions "--cminDefaultMinimizerStrategy 0 --X-rtd MINIMIZER_freezeDisassociatedParams --X-rtd MINIMIZER_multiMin_hideConstants --X-rtd MINIMIZER_multiMin_maskConstraints --X-rtd MINIMIZER_multiMin_maskChannels=2 --freezeParameters MH" > /dev/null
@@ -145,3 +163,7 @@ done
 
 python3 plotBias.py --dir BiasPlots/$YEAR/$TPRIMEPROC/ --channel Hadronic
 python3 plotBias.py --dir BiasPlots/$YEAR/$TPRIMEPROC/ --channel Leptonic
+
+echo -e "\n==> Copying results back to $OUTDIR..."
+mkdir -pv "$OUTDIR"
+cp -rv BiasPlots/$YEAR/$TPRIMEPROC/. "$OUTDIR"/
