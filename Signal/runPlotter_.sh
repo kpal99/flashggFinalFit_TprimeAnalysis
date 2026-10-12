@@ -42,7 +42,7 @@ do
 done
 
 if [ "$PLOTDIR" ] && ! $DRYRUN ; then
-    mkdir -pv $PLOTDIR/plotter/$TPRIMEPROC
-    echo rsync -rtvh outdir_packaged_"$TPRIMEPROC"_$RUN/Plots/ $PLOTDIR/plotter/$TPRIMEPROC/
-    rsync -rtvh outdir_packaged_"$TPRIMEPROC"_$RUN/Plots/ $PLOTDIR/plotter/$TPRIMEPROC/
+    mkdir -pv $PLOTDIR/signalPlot/$TPRIMEPROC
+    echo rsync -rtvh outdir_packaged_"$TPRIMEPROC"_$RUN/Plots/ $PLOTDIR/signalPlot/$TPRIMEPROC/
+    rsync -rtvh outdir_packaged_"$TPRIMEPROC"_$RUN/Plots/ $PLOTDIR/signalPlot/$TPRIMEPROC/
 fi
