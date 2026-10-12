@@ -2,7 +2,6 @@
 
 RUN=true
 systExt="withSyst"
-# get the options passed to the script
 while getopts "hy:s:p:" opt;
 do
 case $opt in
@@ -27,65 +26,76 @@ mkdir -pv Impact/${TPRIMEPROC}_${YEAR}
 cp -v $DATACARD Impact/${TPRIMEPROC}_${YEAR}/
 cd Impact/${TPRIMEPROC}_${YEAR}
 
+# Removed MINIMIZER_multiMin_maskConstraints and maskChannels=2
+# so Gaussian constraints remain active during discrete pdfindex profiling
 COMMON_OPTS="--cminDefaultMinimizerStrategy 0 \
 --cminDefaultMinimizerTolerance 0.01 \
 --X-rtd MINIMIZER_freezeDisassociatedParams \
---X-rtd MINIMIZER_multiMin_hideConstants \
---X-rtd MINIMIZER_multiMin_maskConstraints \
---X-rtd MINIMIZER_multiMin_maskChannels=2"
+--X-rtd MINIMIZER_multiMin_hideConstants"
 
-# Run the initial fit to find the best-fit POI
+# 1. Run the initial fit to find the best-fit POI
 combineTool.py -M Impacts \
     -d $DATACARD \
     -m 125.38 \
     --doInitialFit \
     --robustFit 1 \
-    --stepSize 0.01 \
     -t -1 \
     --setParameters r=1 \
-    --setParameterRanges r=-20,20 \
+    --setParameterRanges r=-5,20 \
     $COMMON_OPTS \
     --freezeParameters MH
 
-
-# Run all nuisance parameter fits locally (this may take time)
+# 2. Run all nuisance parameter fits (excluding unconstrained multipdf branch params)
 combineTool.py -M Impacts \
     -d $DATACARD \
     -m 125.38 \
     --doFits \
-    --robustFit 1 \
-    --stepSize 0.01 \
+    --robustFit 1 --stepSize 0.05 \
     -t -1 \
     --setParameters r=1 \
-    --setParameterRanges r=-20,20 \
+    --setParameterRanges r=-5,20 \
     --exclude 'rgx{env_pdf_.*}' \
     $COMMON_OPTS \
     --freezeParameters MH
 
-# Collect all fit results into one JSON file
+# 3. Refine CMS_hgg_nuisance_ShowerShape and CMS_hgg_nuisance_PhotonIDMVAShape
+# with --robustFit 0 (Minos) so outward stepping never trips discrete pdfindex jumps
+#for P in CMS_hgg_nuisance_ShowerShape CMS_hgg_nuisance_PhotonIDMVAShape; do
+#    combine -M MultiDimFit -n _paramFit_Test_${P} \
+#        --algo impact --redefineSignalPOIs r -P ${P} \
+#        --floatOtherPOIs 1 --saveInactivePOI 1 \
+#        --robustFit 0 -t -1 \
+#        --setParameters r=1 \
+#        --setParameterRanges r=-5,20 \
+#        $COMMON_OPTS \
+#        --freezeParameters MH \
+#        -m 125.38 -d $DATACARD
+#done
+
+# 4. Collect all fit results into one JSON file
 combineTool.py -M Impacts \
     -d $DATACARD \
     -m 125.38 \
     --exclude 'rgx{env_pdf_.*}' \
     -o impacts.json
 
-# 7. Plot the initial impacts including all parameters
+# 5. Plot the initial impacts
 plotImpacts.py \
     -i impacts.json \
     -o impacts_allParams
 
-# 8. Correct impacts JSON to drop background-model parameters
+# 6. Correct impacts JSON to drop background-model parameters
 python3 ../../../Plots/correctImpacts.py \
     --impactsJson impacts.json \
     --dropBkgModelParams \
     --frozenParam MH
 
-# 9. Plot the final impact plot (PDF + PNG)
+# 7. Plot the final impact plot (PDF + PNG)
 plotImpacts.py \
     -i impacts_corrected_dropBkgModelParams.json \
     -o impacts_corrected_dropBkgModelParams
 
-# copy to plot dir
+# Copy to plot dir
 mkdir -pv $PLOTDIR/$YEAR/$TPRIMEPROC
 cp -v $PLOTDIR/index.php $PLOTDIR/$YEAR/
 cp -v $PLOTDIR/index.php $PLOTDIR/$YEAR/$TPRIMEPROC
