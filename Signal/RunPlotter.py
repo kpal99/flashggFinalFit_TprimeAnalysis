@@ -94,7 +94,11 @@ for cat,f in inputFiles.items():
   norms = od()
   data_rwgt = od()
   hpdfs = od()
+  isRun3 = False
   for year in opt.years.split(","):
+    if int(year[:4]) > 2021:
+        isRun3 = True
+
     if opt.procs == 'all':
       allNorms = w.allFunctions().selectByName("*%s*normThisLumi"%year)
       for norm in rooiter(allNorms):
@@ -179,4 +183,4 @@ plotDir = "%s/outdir_%s/Plots"%(swd__,opt.ext)
 if opt.tprime is not None:
   plotDir = "%s/tprime%d"%(plotDir,opt.tprime)   # Plots/tprime0 or Plots/tprime1
 if not os.path.isdir(plotDir): os.makedirs(plotDir)
-plotSignalModel(hists,opt,_outdir=plotDir)
+plotSignalModel(hists,opt,_outdir=plotDir,isRun3=isRun3)
