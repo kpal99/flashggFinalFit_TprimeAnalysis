@@ -28,6 +28,7 @@ cp -v $DATACARD Impact/${TPRIMEPROC}_${YEAR}/
 cd Impact/${TPRIMEPROC}_${YEAR}
 
 COMMON_OPTS="--cminDefaultMinimizerStrategy 0 \
+--cminDefaultMinimizerTolerance 0.01 \
 --X-rtd MINIMIZER_freezeDisassociatedParams \
 --X-rtd MINIMIZER_multiMin_hideConstants \
 --X-rtd MINIMIZER_multiMin_maskConstraints \
@@ -39,9 +40,10 @@ combineTool.py -M Impacts \
     -m 125.38 \
     --doInitialFit \
     --robustFit 1 \
+    --stepSize 0.01 \
     -t -1 \
     --setParameters r=1 \
-    --setParameterRanges r=-0.5,3 \
+    --setParameterRanges r=-20,20 \
     $COMMON_OPTS \
     --freezeParameters MH
 
@@ -52,9 +54,11 @@ combineTool.py -M Impacts \
     -m 125.38 \
     --doFits \
     --robustFit 1 \
+    --stepSize 0.01 \
     -t -1 \
     --setParameters r=1 \
-    --setParameterRanges r=-0.5,3 \
+    --setParameterRanges r=-20,20 \
+    --exclude 'rgx{env_pdf_.*}' \
     $COMMON_OPTS \
     --freezeParameters MH
 
@@ -62,6 +66,7 @@ combineTool.py -M Impacts \
 combineTool.py -M Impacts \
     -d $DATACARD \
     -m 125.38 \
+    --exclude 'rgx{env_pdf_.*}' \
     -o impacts.json
 
 # 7. Plot the initial impacts including all parameters
