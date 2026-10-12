@@ -27,11 +27,18 @@ def get_options():
   parser.add_option("--label", dest="label", default='Simulation Preliminary', help="CMS Sub-label")
   parser.add_option("--doFWHM", dest="doFWHM", default=False, action='store_true', help="Do FWHM")
   parser.add_option("--mergeYears", dest='mergeYears', default=False, action="store_true", help="Merge specified categories across years")
+  parser.add_option("--tprime", dest="tprime", default=None, type='int', help="1 = keep only Tprime* signal processes, 0 = exclude Tprime* processes, unset = no filtering")
   return parser.parse_args()
 (opt,args) = get_options()
 
 ROOT.gROOT.SetBatch(True)
 ROOT.gStyle.SetOptStat(0)
+
+def keepProc(proc):
+  """Return True if process passes the --tprime selection"""
+  if opt.tprime is None: return True
+  isTprime = proc.startswith("Tprime")
+  return isTprime if opt.tprime == 1 else not isTprime
 
 # Extract input files: for first file extract xvar
 inputFiles = od()
@@ -92,11 +99,13 @@ for cat,f in inputFiles.items():
       allNorms = w.allFunctions().selectByName("*%s*normThisLumi"%year)
       for norm in rooiter(allNorms):
         proc = norm.GetName().split("%s_"%outputWSObjectTitle__)[-1].split("_%s"%year)[0]
+        if not keepProc(proc): continue
         k  =  "%s__%s"%(proc,year)
         _id = "%s_%s_%s_%s"%(proc,year,cat,sqrts__)
         norms[k] = w.function("%s_%s_normThisLumi"%(outputWSObjectTitle__,_id))
     else:
       for proc in opt.procs.split(","):
+        if not keepProc(proc): continue
         k = "%s__%s"%(proc,year)
         _id = "%s_%s_%s_%s"%(proc,year,cat,sqrts__)
         norms[k] = w.function("%s_%s_normThisLumi"%(outputWSObjectTitle__,_id))
@@ -166,5 +175,8 @@ for cat,f in inputFiles.items():
   fin.Close()
 
 # Make plot
-if not os.path.isdir("%s/outdir_%s/Plots"%(swd__,opt.ext)): os.system("mkdir %s/outdir_%s/Plots"%(swd__,opt.ext))
-plotSignalModel(hists,opt,_outdir="%s/outdir_%s/Plots"%(swd__,opt.ext))
+plotDir = "%s/outdir_%s/Plots"%(swd__,opt.ext)
+if opt.tprime is not None:
+  plotDir = "%s/tprime%d"%(plotDir,opt.tprime)   # Plots/tprime0 or Plots/tprime1
+if not os.path.isdir(plotDir): os.makedirs(plotDir)
+plotSignalModel(hists,opt,_outdir=plotDir)
