@@ -27,3 +27,9 @@ python3 makeBrazilPlot.py --outDir ~b2g/plots/limits --year 22plus23 --decayWidt
 python3 makeBrazilPlot.py --outDir ~b2g/plots/limits --year 22plus23 --decayWidth 20 --xs
 python3 makeBrazilPlot.py --outDir ~b2g/plots/limits --year 22plus23 --decayWidth 30 --xs
 python3 makeBrazilPlot.py --outDir ~b2g/plots/limits --year 22plus23 --decayWidth 5,10,20,30 --xs
+
+python3 makeBrazilPlot.py --outDir ~b2g/plots/limits --year full --decayWidth 5 --xs
+python3 makeBrazilPlot.py --outDir ~b2g/plots/limits --year full --decayWidth 10 --xs
+python3 makeBrazilPlot.py --outDir ~b2g/plots/limits --year full --decayWidth 20 --xs
+python3 makeBrazilPlot.py --outDir ~b2g/plots/limits --year full --decayWidth 30 --xs
+python3 makeBrazilPlot.py --outDir ~b2g/plots/limits --year full --decayWidth 5,10,20,30 --xs
