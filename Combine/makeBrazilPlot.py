@@ -58,7 +58,7 @@ def getXsJsonFile(args):
     base = os.path.dirname(tHgg_utils.__file__)
     if args.year in ("22plus23", "22", "23", "2022", "2023",
                      "22preEE", "22postEE", "23preBPix", "23postBPix",
-                     "2022preEE", "2022postEE", "2023preBPix", "2023postBPix"):
+                     "2022preEE", "2022postEE", "2023preBPix", "2023postBPix", "full"):
         jsonFile = os.path.join(base, "run3_xs.json")
     else:
         jsonFile = os.path.join(base, "run2_xs.json")
@@ -327,7 +327,7 @@ def makeBrazilPlot(args):
     dummy_hist.SetMaximum(yMax)
     dummy_hist.GetXaxis().SetTitle("T mass [GeV]")
     if useXs:
-        dummy_hist.GetYaxis().SetTitle("#sigma(pp #rightarrow Tbj #rightarrow tHbj) [fb]")
+        dummy_hist.GetYaxis().SetTitle("#sigma(pp #rightarrow Tbj #rightarrow tHbj) #times #font[12]{#scale[1.2]{B}}(H #rightarrow #gamma#gamma) [fb]")
     else:
         dummy_hist.GetYaxis().SetTitle("95% CL limit on #mu")
     dummy_hist.SetTitle("")
