@@ -417,7 +417,10 @@ def makeBrazilPlot(args):
     legend.SetTextSize(0.03)
     legend.SetFillStyle(0)
     legend.AddEntry(centralLine, f"Expected{sym}, #Gamma/m_{{T}}={primaryDecayWidth}%", "l")
-    legend.AddEntry(theoryXsLine, f"Theoretical{sym}", "l")
+    if useXs:
+        legend.AddEntry(theoryXsLine, f"Theoretical{sym}, #Gamma/m_{{T}}={primaryDecayWidth}%", "l")
+    else:
+        legend.AddEntry(theoryXsLine, f"Theoretical{sym}", "l")
     legend.AddEntry(oneStdDevLine, "#pm 1 std. deviation", "f")
     legend.AddEntry(twoStdDevLine, "#pm 2 std. deviation", "f")
     if args.woSyst and statOnlyLine is not None:

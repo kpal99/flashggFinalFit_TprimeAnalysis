@@ -24,9 +24,9 @@ esac
 done
 
 cd $(dirname $0)
-for m in {7..12}00 {14,16,18,20,22,24,26}00
+for m in 700 1600 2600 #{7..12}00 {14,16,18,20,22,24,26}00
 do
-    for d in 5 10 20 30
+    for d in 5 30 #10 20 30
     do
         TPRIMEPROC=TprimeM"$m"Decay"$d"pct
         if $DRYRUN; then
