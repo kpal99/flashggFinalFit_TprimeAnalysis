@@ -14,6 +14,9 @@ ROOT.gErrorIgnoreLevel = ROOT.kWarning
 # cycled through if there are more than len(EXTRA_LINE_COLORS) extra widths.
 EXTRA_LINE_COLORS = [ROOT.kCyan + 2, ROOT.kMagenta,  ROOT.kGreen + 2, ROOT.kOrange + 7]
 
+# Signal channel whose cross-section is used to convert mu -> sigma
+XS_CHANNEL = "Sch"
+
 
 def readLimitTree(file_name, mass, label=""):
     """Open file_name, read the 5 quantile values from the 'limit' tree.
@@ -46,6 +49,35 @@ def readLimitTree(file_name, mass, label=""):
     return vals
 
 
+def getXsJsonFile(args):
+    """Return the cross-section json to use: --jsonFile if given, else run2/run3 json based on --year."""
+    if args.jsonFile:
+        return args.jsonFile
+
+    import tHgg_utils
+    base = os.path.dirname(tHgg_utils.__file__)
+    if args.year in ("22plus23", "22", "23", "2022", "2023",
+                     "22preEE", "22postEE", "23preBPix", "23postBPix",
+                     "2022preEE", "2022postEE", "2023preBPix", "2023postBPix"):
+        jsonFile = os.path.join(base, "run3_xs.json")
+    else:
+        jsonFile = os.path.join(base, "run2_xs.json")
+        if args.year == "full":
+            print("Warning: --year full with --xs, defaulting to run2_xs.json; "
+                  "pass --jsonFile to override.")
+    return jsonFile
+
+
+def getXs(mass, decayWidth, jsonFile):
+    """Cross-section (fb) of TprimeM{mass}Decay{decayWidth}pct{XS_CHANNEL}, or None if not found."""
+    tprimeProcXs = f"TprimeM{mass}Decay{decayWidth}pct{XS_CHANNEL}"
+    try:
+        return getCrossSection(tprimeProcXs, jsonFile)
+    except Exception as e:
+        print(f"Error: could not get cross-section for {tprimeProcXs} from {jsonFile}: {e}")
+        return None
+
+
 def makeBrazilPlot(args):
     massList = [700, 800, 900, 1000, 1100, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600]
 
@@ -56,12 +88,17 @@ def makeBrazilPlot(args):
     decayWidthList = [int(d) for d in decayWidthList]
 
     year = args.year
+    useXs = args.xs
+    xsJsonFile = getXsJsonFile(args) if useXs else None
+    if useXs:
+        print(f"--xs: using cross-sections of Tprime{{mass}}Decay{{dw}}pct{XS_CHANNEL} from {xsJsonFile}")
 
     # ---- Primary decay width (first in list): full ±1/±2 sigma bands ----
     primaryDecayWidth = decayWidthList[0]
     extraDecayWidths = decayWidthList[1:]
 
     x_list = []
+    xs_list = []  # cross-section (fb) corresponding to each mass point
     y_list = []
     y1SigmaLower_list = []
     y1SigmaHigher_list = []
@@ -76,10 +113,19 @@ def makeBrazilPlot(args):
         if vals is None:
             continue
 
+        if useXs:
+            xs_val = getXs(mass, primaryDecayWidth, xsJsonFile)
+            if xs_val is None:
+                print(f"Skipping mass {mass} (no cross-section)")
+                continue
+        else:
+            xs_val = 1.0
+
         y2SigmaLower_val, y1SigmaLower_val, y_val, y1SigmaHigher_val, y2SigmaHigher_val = vals
 
-        # Only now, having successfully read all five values, commit this mass point
+        # Only now, having successfully read all values, commit this mass point
         x_list.append(mass)
+        xs_list.append(xs_val)
         y2SigmaLower_list.append(y2SigmaLower_val)
         y1SigmaLower_list.append(y1SigmaLower_val)
         y_list.append(y_val)
@@ -87,7 +133,8 @@ def makeBrazilPlot(args):
         y2SigmaHigher_list.append(y2SigmaHigher_val)
 
         print(f"{tprimeProc}: {round(y2SigmaLower_val, 2)}, {round(y1SigmaLower_val, 2)}, "
-              f"{round(y_val, 2)}, {round(y1SigmaHigher_val, 2)}, {round(y2SigmaHigher_val, 2)}")
+              f"{round(y_val, 2)}, {round(y1SigmaHigher_val, 2)}, {round(y2SigmaHigher_val, 2)}"
+              + (f"  (xs = {xs_val:.4g} fb)" if useXs else ""))
 
     if not x_list:
         print("Error: No valid mass points found for primary decay width, nothing to plot.")
@@ -96,6 +143,7 @@ def makeBrazilPlot(args):
     # Convert to numpy arrays now that we know which masses actually succeeded
     massCount = len(x_list)
     x = np.array(x_list, dtype=np.float64)
+    xs = np.array(xs_list, dtype=np.float64)
     y = np.array(y_list, dtype=np.float64)
     y1SigmaLower = np.array(y1SigmaLower_list, dtype=np.float64)
     y1SigmaHigher = np.array(y1SigmaHigher_list, dtype=np.float64)
@@ -103,10 +151,14 @@ def makeBrazilPlot(args):
     y2SigmaHigher = np.array(y2SigmaHigher_list, dtype=np.float64)
     massLengthZeros = np.zeros(massCount)
 
+    # Theory line is mu = 1 at every mass
+    theory = np.ones(massCount, dtype=np.float64)
+
     # --- Stat-only (woSyst) overlay: fully independent pass, so a bad/missing
     # woSyst file for a given mass doesn't remove that mass from the withSyst
     # curves above, and vice versa. Uses the primary decay width.
     x_wo_list = []
+    xs_wo_list = []
     y_wo_list = []
     if args.woSyst:
         for mass in massList:
@@ -117,10 +169,18 @@ def makeBrazilPlot(args):
             if vals_wo is None:
                 continue
 
+            if useXs:
+                xs_wo_val = getXs(mass, primaryDecayWidth, xsJsonFile)
+                if xs_wo_val is None:
+                    continue
+            else:
+                xs_wo_val = 1.0
+
             # Order is: -2sigma, -1sigma, central (0.5 quantile), +1sigma, +2sigma
             y_wo_val = vals_wo[2]
 
             x_wo_list.append(mass)
+            xs_wo_list.append(xs_wo_val)
             y_wo_list.append(y_wo_val)
 
             print(f"{tprimeProc} (Stat-only): {round(y_wo_val, 2)}")
@@ -130,10 +190,11 @@ def makeBrazilPlot(args):
                   "skipping Stat-only overlay.")
 
     # --- Extra decay widths: central line only, no error bands ---
-    # Each entry: (decayWidth, x_array, y_array)
+    # Each entry: (decayWidth, x_array, xs_array, y_array)
     extraLines_data = []
     for dw in extraDecayWidths:
         x_extra_list = []
+        xs_extra_list = []
         y_extra_list = []
         for mass in massList:
             tprimeProc = f"TprimeM{mass}Decay{dw}pct"
@@ -143,9 +204,17 @@ def makeBrazilPlot(args):
             if vals_extra is None:
                 continue
 
+            if useXs:
+                xs_extra_val = getXs(mass, dw, xsJsonFile)
+                if xs_extra_val is None:
+                    continue
+            else:
+                xs_extra_val = 1.0
+
             y_extra_val = vals_extra[2]  # central (0.5 quantile) only
 
             x_extra_list.append(mass)
+            xs_extra_list.append(xs_extra_val)
             y_extra_list.append(y_extra_val)
 
             print(f"{tprimeProc}: {round(y_extra_val, 2)}")
@@ -157,8 +226,57 @@ def makeBrazilPlot(args):
         extraLines_data.append((
             dw,
             np.array(x_extra_list, dtype=np.float64),
+            np.array(xs_extra_list, dtype=np.float64),
             np.array(y_extra_list, dtype=np.float64),
         ))
+
+    # --- Optional comparison curve from B2G-21-007 (mu limits at fixed masses) ---
+    compare_x = None
+    compare_xs = None
+    compare_y = None
+    if args.compare:
+        tprime_prsaha = [700, 800, 900, 1000, 1100, 1200]
+        limit_prsaha = [1.39, 2.52, 3.28, 5.17, 6.97, 10.31]
+
+        cmp_x_list, cmp_xs_list, cmp_y_list = [], [], []
+        for m, lim in zip(tprime_prsaha, limit_prsaha):
+            if useXs:
+                # use the xs of the primary decay width at the corresponding mass
+                xs_cmp = getXs(m, primaryDecayWidth, xsJsonFile)
+                if xs_cmp is None:
+                    continue
+            else:
+                xs_cmp = 1.0
+            cmp_x_list.append(m)
+            cmp_xs_list.append(xs_cmp)
+            cmp_y_list.append(lim)
+
+        if cmp_x_list:
+            compare_x = np.array(cmp_x_list, dtype=np.float64)
+            compare_xs = np.array(cmp_xs_list, dtype=np.float64)
+            compare_y = np.array(cmp_y_list, dtype=np.float64)
+
+    # ---------------------------------------------------------------
+    # mu -> sigma conversion: mu = mu * xs, done right before plotting.
+    # (xs is all ones when --xs is not given, so this is a no-op then.)
+    # ---------------------------------------------------------------
+    y = y * xs
+    y1SigmaLower = y1SigmaLower * xs
+    y1SigmaHigher = y1SigmaHigher * xs
+    y2SigmaLower = y2SigmaLower * xs
+    y2SigmaHigher = y2SigmaHigher * xs
+    theory = theory * xs
+
+    y_wo = None
+    x_wo = None
+    if args.woSyst and x_wo_list:
+        x_wo = np.array(x_wo_list, dtype=np.float64)
+        y_wo = np.array(y_wo_list, dtype=np.float64) * np.array(xs_wo_list, dtype=np.float64)
+
+    extraLines_scaled = [(dw, xe, ye * xse) for (dw, xe, xse, ye) in extraLines_data]
+
+    if compare_y is not None:
+        compare_y = compare_y * compare_xs
 
     # got from CAT tutorial
     # https://gitlab.cern.ch/cms-analysis/analysisexamples/plotting-demo/-/blob/master/3-tutorial_CAT_limitplot.ipynb
@@ -179,11 +297,39 @@ def makeBrazilPlot(args):
     oneStdDevLine.SetFillColor(oneStdDevColor)
     oneStdDevLine.SetLineWidth(0)
 
+    # ---- Y-axis range ----
+    if useXs:
+        # cross-sections vary strongly with mass, so derive the range from the data
+        all_low = [y2SigmaLower.min(), theory.min()]
+        all_high = [y2SigmaHigher.max(), theory.max()]
+        if y_wo is not None:
+            all_low.append(y_wo.min())
+            all_high.append(y_wo.max())
+        for _, _, ye in extraLines_scaled:
+            all_low.append(ye.min())
+            all_high.append(ye.max())
+        if compare_y is not None:
+            all_low.append(compare_y.min())
+            all_high.append(compare_y.max())
+
+        logMin = np.log10(min(all_low)) - 0.3
+        logMax = np.log10(max(all_high))
+        span = logMax - logMin
+        # leave headroom at the top for the legend
+        yMin = 10 ** logMin
+        yMax = 10 ** (logMax + 0.6 * span)
+    else:
+        yMin = 0.5
+        yMax = 10000
+
     dummy_hist = ROOT.TH1F("dummy", "", 100, 650, 2650)
-    dummy_hist.SetMinimum(0.5)
-    dummy_hist.SetMaximum(10000)
+    dummy_hist.SetMinimum(yMin)
+    dummy_hist.SetMaximum(yMax)
     dummy_hist.GetXaxis().SetTitle("T mass [GeV]")
-    dummy_hist.GetYaxis().SetTitle("95% CL limit on #mu")
+    if useXs:
+        dummy_hist.GetYaxis().SetTitle("#sigma(pp #rightarrow Tbj #rightarrow tHbj) [fb]")
+    else:
+        dummy_hist.GetYaxis().SetTitle("95% CL limit on #mu")
     dummy_hist.SetTitle("")
     # Draw the dummy histogram first to define the axes
     dummy_hist.Draw()
@@ -198,7 +344,8 @@ def makeBrazilPlot(args):
     centralLine = ROOT.TGraph(massCount, np.array(x, dtype=np.float64), np.array(y, dtype=np.float64))
     centralLine.SetLineWidth(2)
 
-    theoryXsLine = ROOT.TGraph(massCount, np.array(x, dtype=np.float64), np.ones(massCount))
+    # Theory: mu = 1, i.e. sigma = xs(mass) when --xs is set
+    theoryXsLine = ROOT.TGraph(massCount, np.array(x, dtype=np.float64), np.array(theory, dtype=np.float64))
     theoryXsLine.SetLineWidth(2)
     theoryXsLine.SetLineStyle(2)
 
@@ -209,10 +356,8 @@ def makeBrazilPlot(args):
 
     # Optional overlay: Stat-only (woSyst) central limit curve
     statOnlyLine = None
-    if args.woSyst and x_wo_list:
-        x_wo = np.array(x_wo_list, dtype=np.float64)
-        y_wo = np.array(y_wo_list, dtype=np.float64)
-        statOnlyLine = ROOT.TGraph(len(x_wo_list), x_wo, y_wo)
+    if y_wo is not None:
+        statOnlyLine = ROOT.TGraph(len(x_wo), x_wo, y_wo)
         statOnlyLine.SetLineWidth(2)
         statOnlyLine.SetLineStyle(1)
         statOnlyLine.SetLineColor(statOnlyColor)
@@ -220,13 +365,8 @@ def makeBrazilPlot(args):
 
     # Optional overlay: comparison limit curve from B2G-21-007
     compareLine = None
-    if args.compare:
-        tprime_prsaha = [700, 800, 900, 1000, 1100, 1200]
-        limit_prsaha = [1.39, 2.52, 3.28, 5.17, 6.97, 10.31]
-
-        compareLine = ROOT.TGraph(len(tprime_prsaha),
-                                   np.array(tprime_prsaha, dtype=np.float64),
-                                   np.array(limit_prsaha, dtype=np.float64))
+    if compare_y is not None:
+        compareLine = ROOT.TGraph(len(compare_x), compare_x, compare_y)
         compareLine.SetLineWidth(2)
         compareLine.SetLineStyle(1)
         compareLine.SetLineColor(ROOT.kRed)
@@ -234,7 +374,7 @@ def makeBrazilPlot(args):
 
     # Overlay: extra decay-width central lines (no error bands), each a distinct color
     extraLineObjs = []  # keep refs alive: (graph, decayWidth)
-    for i, (dw, x_extra, y_extra) in enumerate(extraLines_data):
+    for i, (dw, x_extra, y_extra) in enumerate(extraLines_scaled):
         color = EXTRA_LINE_COLORS[i % len(EXTRA_LINE_COLORS)]
         gr = ROOT.TGraph(len(x_extra), x_extra, y_extra)
         gr.SetLineWidth(2)
@@ -264,17 +404,20 @@ def makeBrazilPlot(args):
         lumi = lumiMap[year]
         energy = energyMap[year]
         if energy == 13:
-            tex3.DrawLatex(0.67, 0.91, f"#bf{{{lumi} fb^{{-1}} ({energy} TeV)}}")
+            tex3.DrawLatex(0.68, 0.91, f"#bf{{{lumi} fb^{{-1}} ({energy} TeV)}}")
         elif energy == 13.6:
-            tex3.DrawLatex(0.66, 0.91, f"#bf{{{lumi} fb^{{-1}} ({energy} TeV)}}")
+            tex3.DrawLatex(0.65, 0.91, f"#bf{{{lumi} fb^{{-1}} ({energy} TeV)}}")
+
+    # Legend labels: drop the (#mu) when plotting cross-section
+    sym = "" if useXs else " (#mu)"
 
     legend = ROOT.TLegend(0.15, 0.63, 0.88, 0.84)
     legend.SetNColumns(2)
     legend.SetBorderSize(0)
     legend.SetTextSize(0.03)
     legend.SetFillStyle(0)
-    legend.AddEntry(centralLine, f"Expected (#mu), #Gamma/m_{{T}}={primaryDecayWidth}%", "l")
-    legend.AddEntry(theoryXsLine, "Theoretical (#mu)", "l")
+    legend.AddEntry(centralLine, f"Expected{sym}, #Gamma/m_{{T}}={primaryDecayWidth}%", "l")
+    legend.AddEntry(theoryXsLine, f"Theoretical{sym}", "l")
     legend.AddEntry(oneStdDevLine, "#pm 1 std. deviation", "f")
     legend.AddEntry(twoStdDevLine, "#pm 2 std. deviation", "f")
     if args.woSyst and statOnlyLine is not None:
@@ -282,7 +425,7 @@ def makeBrazilPlot(args):
     if args.compare and compareLine is not None:
         legend.AddEntry(compareLine, "B2G-21-007", "l")
     for gr, dw in extraLineObjs:
-        legend.AddEntry(gr, f"Expected (#mu), #Gamma/m_{{T}}={dw}%", "l")
+        legend.AddEntry(gr, f"Expected{sym}, #Gamma/m_{{T}}={dw}%", "l")
 
     legend.Draw()
     canvas.Update()
@@ -295,7 +438,8 @@ def makeBrazilPlot(args):
         fileName = f"{args.outDir}/{args.outFile}"
     else:
         allDecayWidths = "_".join(str(d) for d in decayWidthList)
-        fileName = f"{args.outDir}/{year}_limit_mu_decay{allDecayWidths}pct"
+        quantity = "xs" if useXs else "mu"
+        fileName = f"{args.outDir}/{year}_limit_{quantity}_decay{allDecayWidths}pct"
     canvas.SaveAs(f"{fileName}.png")
     canvas.SaveAs(f"{fileName}.pdf")
     canvas.SaveAs(f"{fileName}.C")
@@ -307,7 +451,8 @@ def main():
     parser = argparse.ArgumentParser(description="Used to print brazilian plots of asymptotic limits", epilog ="")
 
 # Add the arguments
-    parser.add_argument("--jsonFile", help="Name of the XS json file")
+    parser.add_argument("--jsonFile", help="Name of the XS json file (only used with --xs). "
+                                           "Default: run2_xs.json or run3_xs.json in tHgg_utils, chosen from --year")
     parser.add_argument("--outDir", required=True, help="Name of the output directory")
     parser.add_argument("--outFile", help="Name of the limit file")
     parser.add_argument("--year", required=True, default="", help="Year that's written in higgAnalysis filename")
@@ -318,6 +463,10 @@ def main():
     parser.add_argument("--mH", default=125.38, type=float, help="Mass of Higgs using during asymptotic limit calculations, default is 125.38")
     parser.add_argument("--compare", action="store_true", help="If set, overlay the B2G-21-007 comparison limit curve")
     parser.add_argument("--woSyst", action="store_true", help="If set, overlay the Stat-only (woSyst) central limit curve, read from separate woSyst files")
+    parser.add_argument("--xs", action="store_true",
+                        help=f"If set, multiply every mu value (expected, bands, theory, overlays) by the cross-section "
+                             f"of TprimeM<mass>Decay<width>pct{XS_CHANNEL} for its own mass and decay width, "
+                             f"and plot sigma(pp -> Tbj -> tHbj) [fb] instead of mu")
 
 # Parse the arguments
     args = parser.parse_args(None if sys.argv[1:] else ['--help'])
