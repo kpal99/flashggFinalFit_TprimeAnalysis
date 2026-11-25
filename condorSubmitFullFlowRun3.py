@@ -84,7 +84,7 @@ def main():
     parser.add_argument('--tprimeMass', required=True, help="Tprime masses comma separated. Jobs for each mass,decay width combination")
     parser.add_argument('--tprimeDecayWidth', required=True, help="Tprime decay widths comma separated")
     parser.add_argument('--printOnly', action='store_true', help="Do not submit jobs, only create submission files")
-    parser.add_argument('--jobFlavour', default='longlunch', help="Condor job flavour")
+    parser.add_argument('--jobFlavour', default='longlunch', help="Condor job flavour, default: longlunch")
 
     args = parser.parse_args(None if sys.argv[1:] else ['--help'])
     condorSubmitFullFlow(args)
