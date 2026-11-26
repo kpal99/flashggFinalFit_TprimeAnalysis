@@ -86,7 +86,7 @@ theory_systematics.extend([
 
 experimental_systematics = [
                 # Run-3 correlated luminosity scheme (reduction method)
-                {'name':'lumi_13TeV_Correlated','title':'lumi_13TeV_Correlated','type':'constant','prior':'lnN','correlateAcrossYears':0,'value':{'2016':'1.012','2017':'1.023','2018':'1.025'}},
+                {'name':'lumi_13TeV_Correlated','title':'lumi_13TeV_Correlated','type':'constant','prior':'lnN','correlateAcrossYears':0,'value':{'2016':'1.012','2017':'1.0082','2018':'1.0084'}},
               ]
 
 # Tree-based experimental systematics (Up/Down trees in Trees2WS config)
