@@ -311,25 +311,9 @@ def makeBrazilPlot(args):
 
     # ---- Y-axis range ----
     if useXs:
-        # cross-sections vary strongly with mass, so derive the range from the data
-        all_low = [y2SigmaLower.min(), theory.min()]
-        all_high = [y2SigmaHigher.max(), theory.max()]
-        if y_wo is not None:
-            all_low.append(y_wo.min())
-            all_high.append(y_wo.max())
-        for _, _, ye in extraLines_scaled:
-            all_low.append(ye.min())
-            all_high.append(ye.max())
-        if compare_y is not None:
-            all_low.append(compare_y.min())
-            all_high.append(compare_y.max())
-
-        logMin = np.log10(min(all_low)) - 0.3
-        logMax = np.log10(max(all_high))
-        span = logMax - logMin
-        # leave headroom at the top for the legend
-        yMin = 10 ** logMin
-        yMax = 10 ** (logMax + 0.6 * span)
+        # fixed range for the cross-section panel
+        yMin = 1e-6
+        yMax = 1e2
     else:
         yMin = 0.5
         yMax = 10000
