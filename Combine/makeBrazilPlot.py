@@ -23,17 +23,20 @@ def readLimitTree(file_name, mass, label=""):
     Returns a list of 5 floats, or None if the file/tree/entries are invalid."""
     file_ = ROOT.TFile.Open(file_name, "READ")
     if not file_ or file_.IsZombie():
-        print(f"Error: Could not open {file_name}, skipping mass {mass}{label}")
+        print(f"Warning: cannot open {file_name}, skipping mass {mass}{label}")
         return None
 
     tree_ = file_.Get("limit")
     if not tree_:
-        print(f"Error: Could not find 'limit' tree in {file_name}, skipping mass {mass}{label}")
+        keyList = file_.GetListOfKeys()
+        keys = [key.GetName() for key in keyList] if keyList else []
+        print(f"Warning: {file_name} has no 'limit' tree (file contains: "
+              f"{', '.join(keys) if keys else 'nothing'}), skipping mass {mass}{label}")
         file_.Close()
         return None
 
     if tree_.GetEntries() < 5:
-        print(f"Error: {file_name} has only {tree_.GetEntries()} entries (need 5), skipping mass {mass}{label}")
+        print(f"Warning: {file_name} has only {tree_.GetEntries()} entries (need 5), skipping mass {mass}{label}")
         file_.Close()
         return None
 
@@ -45,6 +48,10 @@ def readLimitTree(file_name, mass, label=""):
     for ievent in range(5):
         tree_.GetEntry(ievent)
         vals[ievent] = qlimit[0]
+    if not all(np.isfinite(v) for v in vals):
+        print(f"Warning: {file_name} has non-finite limit values, skipping mass {mass}{label}")
+        file_.Close()
+        return None
     file_.Close()
     return vals
 
@@ -69,13 +76,19 @@ def getXsJsonFile(args):
 
 
 def getXs(mass, decayWidth, jsonFile):
-    """Cross-section (fb) of TprimeM{mass}Decay{decayWidth}pct{XS_CHANNEL}, or None if not found."""
+    """Cross-section (fb) of TprimeM{mass}Decay{decayWidth}pct{XS_CHANNEL}, or None if it is
+    missing, non-finite or non-positive (a non-positive xs cannot be drawn on a log axis)."""
     tprimeProcXs = f"TprimeM{mass}Decay{decayWidth}pct{XS_CHANNEL}"
     try:
-        return getCrossSection(tprimeProcXs, jsonFile)
+        xs = getCrossSection(tprimeProcXs, jsonFile)
     except Exception as e:
         print(f"Error: could not get cross-section for {tprimeProcXs} from {jsonFile}: {e}")
         return None
+    if not np.isfinite(xs) or xs <= 0:
+        print(f"Warning: cross-section {tprimeProcXs} from {jsonFile} is {xs:.4g} fb, "
+              f"not a positive finite number; skipping this mass")
+        return None
+    return xs
 
 
 def makeBrazilPlot(args):
@@ -116,7 +129,6 @@ def makeBrazilPlot(args):
         if useXs:
             xs_val = getXs(mass, primaryDecayWidth, xsJsonFile)
             if xs_val is None:
-                print(f"Skipping mass {mass} (no cross-section)")
                 continue
         else:
             xs_val = 1.0
