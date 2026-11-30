@@ -86,9 +86,9 @@ theory_systematics.extend([
 
 experimental_systematics = [
                 # Run-2 partially correlated luminosity scheme (reduction method)
-                {'name':'lumi_13TeV_1516','title':'lumi_13TeV_1516_l','type':'constant','prior':'lnN','correlateAcrossYears':-1,'value':{'2016':'1.0118','2017':'1.0','2018':'1.0'}},
-                {'name':'lumi_13TeV_151617','title':'lumi_13TeV_151617_l','type':'constant','prior':'lnN','correlateAcrossYears':-1,'value':{'2016':'1.0004','2017':'1.0055','2018':'1.0'}},
-                {'name':'lumi_13TeV_15161718','title':'lumi_13TeV_15161718_l','type':'constant','prior':'lnN','correlateAcrossYears':-1,'value':{'2016':'1.0035','2017':'1.0061','2018':'1.0084'}},
+                {'name':'lumi_13TeV_16','title':'lumi_13TeV_16','type':'constant','prior':'lnN','correlateAcrossYears':-1,'value':{'2016':'1.0118','2017':'1.0','2018':'1.0'}},
+                {'name':'lumi_13TeV_1617','title':'lumi_13TeV_1617','type':'constant','prior':'lnN','correlateAcrossYears':-1,'value':{'2016':'1.0004','2017':'1.0055','2018':'1.0'}},
+                {'name':'lumi_13TeV_161718','title':'lumi_13TeV_161718','type':'constant','prior':'lnN','correlateAcrossYears':-1,'value':{'2016':'1.0035','2017':'1.0061','2018':'1.0084'}},
               ]
 
 # Tree-based experimental systematics (Up/Down trees in Trees2WS config)
