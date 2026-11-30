@@ -243,6 +243,24 @@ def makeBrazilPlot(args):
             np.array(y_extra_list, dtype=np.float64),
         ))
 
+    # --- Optional B2G-21-007 theory/expected cross-section overlay ---
+    # Only meaningful in the cross-section panel: the provided theory values and
+    # limits are already cross-section (not mu) quantities.
+    xscompare_x = None
+    xscompare_theory = None
+    xscompare_expected = None
+    if args.xscompare:
+        if not useXs:
+            print("Warning: --xscompare only applies together with --xs; ignoring it.")
+        elif len(B2G_21_007_theory) != len(B2G_21_007_exp_limit):
+            print("Warning: B2G-21-007 theory and expected-limit arrays differ in length; "
+                  "skipping --xscompare overlay.")
+        else:
+            xscompare_x = np.arange(700.0, 1201.0, 100.0, dtype=np.float64)
+            xscompare_theory = np.array([eval(v) for v in B2G_21_007_theory], dtype=np.float64)
+            # Expected = limit on mu times the B2G-21-007 theory cross-section
+            xscompare_expected = np.array(B2G_21_007_exp_limit, dtype=np.float64) * xscompare_theory
+
     # --- Optional comparison curve from B2G-21-007 (mu limits at fixed masses) ---
     compare_x = None
     compare_xs = None
@@ -369,6 +387,22 @@ def makeBrazilPlot(args):
         compareLine.SetLineColor(ROOT.kRed)
         compareLine.Draw("SAME")
 
+    # Optional overlay: B2G-21-007 theory and expected cross-section lines
+    xsCompareTheoryLine = None
+    xsCompareExpectedLine = None
+    if xscompare_theory is not None:
+        xsCompareTheoryLine = ROOT.TGraph(len(xscompare_x), xscompare_x, xscompare_theory)
+        xsCompareTheoryLine.SetLineWidth(2)
+        xsCompareTheoryLine.SetLineStyle(2)
+        xsCompareTheoryLine.SetLineColor(ROOT.kRed)
+        xsCompareTheoryLine.Draw("SAME")
+
+        xsCompareExpectedLine = ROOT.TGraph(len(xscompare_x), xscompare_x, xscompare_expected)
+        xsCompareExpectedLine.SetLineWidth(2)
+        xsCompareExpectedLine.SetLineStyle(1)
+        xsCompareExpectedLine.SetLineColor(ROOT.kRed)
+        xsCompareExpectedLine.Draw("SAME")
+
     # Overlay: extra decay-width central lines (no error bands), each a distinct color
     extraLineObjs = []  # keep refs alive: (graph, decayWidth)
     for i, (dw, x_extra, y_extra) in enumerate(extraLines_scaled):
@@ -424,6 +458,9 @@ def makeBrazilPlot(args):
         legend.AddEntry(statOnlyLine, "Stat-only", "l")
     if args.compare and compareLine is not None:
         legend.AddEntry(compareLine, "B2G-21-007", "l")
+    if xsCompareTheoryLine is not None:
+        legend.AddEntry(xsCompareTheoryLine, "B2G-21-007 theory", "l")
+        legend.AddEntry(xsCompareExpectedLine, "B2G-21-007 expected", "l")
     for gr, dw in extraLineObjs:
         legend.AddEntry(gr, f"Expected{sym}, #Gamma/m_{{T}}={dw}%", "l")
 
@@ -462,6 +499,9 @@ def main():
                               "values are overlaid as central-line-only curves (no error bands). Default is '5'.")
     parser.add_argument("--mH", default=125.38, type=float, help="Mass of Higgs using during asymptotic limit calculations, default is 125.38")
     parser.add_argument("--compare", action="store_true", help="If set, overlay the B2G-21-007 comparison limit curve")
+    parser.add_argument("--xscompare", action="store_true",
+                        help="Only with --xs: overlay the B2G-21-007 theory and expected cross-section lines "
+                             "(expected = B2G-21-007 limit on mu times the B2G-21-007 theory cross-section)")
     parser.add_argument("--woSyst", action="store_true", help="If set, overlay the Stat-only (woSyst) central limit curve, read from separate woSyst files")
     parser.add_argument("--xs", action="store_true",
                         help=f"If set, multiply every mu value (expected, bands, theory, overlays) by the cross-section "
