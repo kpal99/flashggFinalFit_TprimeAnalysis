@@ -15,8 +15,9 @@ ROOT.gErrorIgnoreLevel = ROOT.kWarning
 EXTRA_LINE_COLORS = [ROOT.kCyan + 2, ROOT.kMagenta,  ROOT.kGreen + 2, ROOT.kOrange + 7]
 
 # Signal channel whose cross-section is used to convert mu -> sigma
-XS_CHANNEL = "Sch"
-
+XS_CHANNEL = "XS"
+B2G_21_007_theory = ["88.60 * 0.00227", "45.90 * 0.00227", "25.10 * 0.00227", "14.50 * 0.00227", "8.67 * 0.00227", "5.36 * 0.00227"]  # from mass 700 to 1200, converted to pb
+B2G_21_007_exp_limit = [1.39, 2.52, 3.28, 5.17, 6.97, 10.31]
 
 def readLimitTree(file_name, mass, label=""):
     """Open file_name, read the 5 quantile values from the 'limit' tree.
